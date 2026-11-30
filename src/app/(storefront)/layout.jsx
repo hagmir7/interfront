@@ -3,7 +3,6 @@ import TopNav from "@/components/top-nav";
 import Footer from "@/components/footer";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import WhatsAppNumberAlert from "@/components/WhatsAppNumberAlert";
-import SIBCountdown from "@/components/SIBCountdown";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
 
@@ -22,7 +21,6 @@ export default function StorefrontLayout({ children }) {
           <WhatsAppFloat />
         </AuthProvider>
       </CartProvider>
-      <SIBCountdown />
     </>
   );
 }
