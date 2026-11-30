@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { LockKeyhole, MapPin, MessageSquare, Package, Percent, Truck, UserRound } from "lucide-react";
+import { FileText, LockKeyhole, MapPin, MessageSquare, Package, Percent, Truck, UserRound } from "lucide-react";
 import { requireDashboardUser } from "./_lib/session";
 import { clientSections } from "./_lib/navigation.mjs";
 
-const icons = { orders: Package, addresses: MapPin, discounts: Percent, profile: UserRound, password: LockKeyhole, tracking: Truck, support: MessageSquare };
+const icons = { orders: Package, quotes: FileText, addresses: MapPin, discounts: Percent, profile: UserRound, password: LockKeyhole, tracking: Truck, support: MessageSquare };
 
 export default async function DashboardPage() {
   // Revalidate on page navigation as well as the initial layout render.
@@ -14,7 +14,7 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <div>
         <p className="mb-2 text-sm font-medium text-red-600">Vue d’ensemble</p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Bonjour{firstName ? ` ${firstName}` : ""}.</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Bonjour{firstName ? ` ${firstName}` : ""}.</h1>
         <p className="mt-2 text-base leading-relaxed text-slate-500">Vos commandes, vos adresses et votre compte, réunis dans votre espace client.</p>
       </div>
 

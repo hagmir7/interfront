@@ -1,6 +1,7 @@
 export const clientSections = [
   { href: "/dashboard", title: "Vue d’ensemble", description: "Retrouvez les accès à votre espace client.", icon: "overview" },
   { href: "/dashboard/orders", title: "Mes commandes", description: "Consultez vos commandes et leur statut.", icon: "orders" },
+  { href: "/dashboard/quotes", title: "Mes devis", description: "Créez et consultez les devis de vos projets.", icon: "quotes" },
   { href: "/dashboard/addresses", title: "Mes adresses", description: "Gérez vos adresses de livraison.", icon: "addresses" },
   { href: "/dashboard/discounts", title: "Mes remises", description: "Retrouvez les remises associées à votre compte.", icon: "discounts" },
   { href: "/dashboard/profile", title: "Mon profil", description: "Consultez et modifiez vos informations personnelles.", icon: "profile" },

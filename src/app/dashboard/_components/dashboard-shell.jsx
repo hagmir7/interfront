@@ -3,12 +3,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LockKeyhole, LogOut, MapPin, Menu, MessageSquare, Package, Percent, Store, Truck, UserRound } from "lucide-react";
+import { FileText, LayoutDashboard, LockKeyhole, LogOut, MapPin, Menu, MessageSquare, Package, Percent, Store, Truck, UserRound } from "lucide-react";
 import LogoutButton from "@/components/ui/LogoutButton";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { clientSections, getClientSection } from "../_lib/navigation.mjs";
 
-const sectionIcons = { overview: LayoutDashboard, orders: Package, addresses: MapPin, discounts: Percent, profile: UserRound, password: LockKeyhole, tracking: Truck, support: MessageSquare };
+const sectionIcons = { overview: LayoutDashboard, orders: Package, quotes: FileText, addresses: MapPin, discounts: Percent, profile: UserRound, password: LockKeyhole, tracking: Truck, support: MessageSquare };
 
 const linkClass = "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600";
 

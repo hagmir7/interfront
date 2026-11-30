@@ -12,7 +12,10 @@ The application uses Next.js 16 App Router, React 19, JavaScript/JSX, Tailwind C
 - `src/app/(storefront)/layout.jsx`: storefront navigation, footer, promotional widgets, and cart/auth providers.
 - `src/app/(storefront)/page.jsx`: storefront home page.
 - `src/app/(storefront)/(pages)/`: customer-facing routes. Route groups do not appear in URLs. Dynamic routes use `[slug]`, including products, categories, collections, blogs, and events.
-- `src/app/dashboard/`: authenticated French client area. Includes the overview and `orders/`, `addresses/`, `discounts/`, `profile/`, `password/`, `tracking/`, and `support/` pages. `_components/` owns the account lists/forms and shell; `_lib/navigation.mjs` defines the sidebar/overview sections; `_lib/session.js` validates the session. Validate sessions in each protected page/data operation as well as the layout; layouts can persist during navigation.
+- `src/app/dashboard/`: authenticated French client area. Includes the overview and `orders/`, `quotes/`, `addresses/`, `discounts/`, `profile/`, `password/`, `tracking/`, and `support/` pages. `_components/` owns the account lists/forms and shell; `_lib/navigation.mjs` defines the sidebar/overview sections; `_lib/session.js` validates the session. Validate sessions in each protected page/data operation as well as the layout; layouts can persist during navigation.
+- `src/app/dashboard/quotes/`: quote list, creation, detail, and draft editing. `src/lib/quotes.mjs` owns payload/snapshot validation; `src/lib/quotes-server.mjs` is a server-only gateway used by `src/app/api/client-quotes/[...path]/route.js`. `src/services/quotes.js` uses the shared browser `api` client for the same-origin gateway, which uses `apiServer` for backend `v1/` requests. Do not add quote-specific API URLs or activation flags.
+- Quote editing uses compact table rows. `quote-article-dialog.jsx` handles multi-selection across searches and 300-result pages, with a single selection for replacement. The server assembles these UI pages using backend pagination of up to 100 per request, honoring returned page-size caps. Results show reference/designation on one line and height × width in mm. Respect the remaining capacity of the 100-line quote limit; cancelling must not create empty lines. Preserve saved-line snapshot behavior when changing this UI.
+- Quote saves are manual and stay in the editor. After creation, navigate to the new quote's `/edit` route; after draft updates, adopt the server's latest line IDs/rates/prices and show confirmation without navigating away. Do not add autosave unless requested.
 - `/profile` is a legacy redirect to `/dashboard`. Successful login defaults to `/dashboard`, while an explicitly supplied safe `next` destination still takes precedence. Initial onboarding remains at `/onboarding`.
 - `src/components/`: feature components, forms, product displays, cart, and checkout UI.
 - `src/components/ui/`: shared UI primitives and loading components. `components.json` describes the shadcn conventions.
@@ -49,7 +52,7 @@ npm run build
 
 `npm run lint` runs ESLint using Next.js's flat configuration. Use `npx eslint <file-paths>` for targeted checks. There are existing repository-wide lint violations; distinguish those from issues introduced by a change.
 
-`npm test` runs Node.js regression tests in `tests/*.test.mjs` covering redirects, JSON-LD, HTML sanitization, and browser authentication handling. Keep security tests independent of the live backend.
+`npm test` runs Node.js regression tests in `tests/*.test.mjs` covering redirects, JSON-LD, HTML sanitization, browser authentication, quote snapshots/validation, and gateway ownership enforcement. Keep tests independent of the live backend.
 
 ## Implementation conventions
 
@@ -65,11 +68,13 @@ npm run build
 
 ## API, authentication, and environment
 
-- Both API helpers currently target `https://app.intercocina.com/api` in development and production. Local development therefore connects to the live backend. Use mocks or non-mutating checks for validation; do not submit real orders, messages, reviews, or account changes just to test UI.
+- Shared API helpers use `http://localhost:8000/api` in development and `https://app.intercocina.com/api` in production. Configure backend origins in `src/lib/api.js` and `src/lib/api-server.js`, keeping them consistent. Use mocks or non-mutating checks for validation; do not submit real orders, messages, reviews, quotes, or account changes just to test UI.
 - Authentication services persist `access_token` and user data in cookies and localStorage. Coordinate login, logout, social login, server user lookup, and client context when changing that contract.
 - `src/proxy.js` checks for `access_token` only as an optimistic redirect to `/user/login`; the dashboard layout and each page validate it through an uncached backend user lookup shared only within the current render. Enforce backend ownership checks on client data; cookie presence and cached user data are not authentication. This is a client area, not an administrator dashboard; privileged features would require explicit role checks.
 - Environment variables referenced in source include `NEXT_PUBLIC_FACEBOOK_APP_ID`, `NEXT_PUBLIC_STORAGE_URL`, `NEXT_PUBLIC_SITE_URL`, and `NEXT_PUBLIC_APP_URL`. Inspect each consumer for its fallback. API URLs and some integration settings are currently hardcoded; do not assume an environment variable overrides them.
 - Keep `.env*` files and credentials out of commits and output. Do not copy existing hardcoded API credentials into documentation, tests, or new code. `NEXT_PUBLIC_*` values are exposed to browsers and must not contain private secrets.
+- Quotes are always available in the dashboard and use the existing API configuration with the `v1/` prefix. `apiServer` omits the legacy application key for versioned requests, retains the current cookie bearer token, and preserves HTTP statuses and validation errors. Backend 401/403 responses are displayed; do not bypass them with a staff token or by granting administrative permissions. Backend ownership enforcement remains required.
+- The quote gateway binds `client_id` to the server-validated user, checks ownership for detail/update/duplication, strips customer-supplied prices/rates, retains saved rates on existing draft lines, allows only the owned draft-to-sent transition through POST /quotes/{id}/status, and never exposes client lookups, other status transitions, or delete operations. The editor saves before sending; sent quotes are locked. New quotes use backend default rates; totals are authoritative server responses. API calls must not retry quote mutations automatically.
 
 ## Validation and scope
 

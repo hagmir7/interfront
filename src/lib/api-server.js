@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 
 const BASE_URL = process.env.NODE_ENV === 'development'
-    ? 'https://app.intercocina.com/api'
+    ? 'http://localhost:8000/api'
     : 'https://app.intercocina.com/api';
 
 const getAuthToken = async () => {
@@ -12,7 +12,7 @@ const getAuthToken = async () => {
 export const apiServer = async (endpoint, options = {}, withAuth = true) => {
     const token = withAuth ? await getAuthToken() : null;
 
-    const response = await fetch(`${BASE_URL}/${endpoint}`, {
+    const requestOptions = {
         ...options,
         headers: {
             'Content-Type': 'application/json',
@@ -22,11 +22,22 @@ export const apiServer = async (endpoint, options = {}, withAuth = true) => {
             ...(token && { Authorization: `Bearer ${token}` }),
             ...options.headers,
         },
-    });
+    };
 
-    if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
+    // The versioned API uses the user's bearer token without the legacy app key.
+    if (endpoint.startsWith('v1/')) {
+        delete requestOptions.headers['X-API-KEY'];
     }
 
-    return response.json();
+    const response = await fetch(`${BASE_URL}/${endpoint}`, requestOptions);
+
+    if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        const error = new Error(`API error: ${response.status}`);
+        error.status = response.status;
+        error.errors = result?.errors || {};
+        throw error;
+    }
+
+    return response.status === 204 ? null : response.json();
 };

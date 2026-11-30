@@ -26,7 +26,7 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). The home page is `src/app/(storefront)/page.jsx`; customer-facing routes live under `src/app/(storefront)/(pages)/`.
 
-**Local development currently uses the live backend** at `https://app.intercocina.com/api`. Both shared API helpers use this address in development and production. Use mocks or non-mutating checks when testing; submitting orders, reviews, contact forms, or account changes can affect live data.
+Both shared API helpers use `http://localhost:8000/api` in development and `https://app.intercocina.com/api` in production. Backend origins are defined in `src/lib/api.js` and `src/lib/api-server.js`. Use mocks or non-mutating checks when testing; do not submit real orders, quotes, reviews, contact forms, or account changes to validate the frontend.
 
 ## Configuration
 
@@ -80,6 +80,7 @@ src/
       layout.jsx        Authenticated dashboard layout
       page.jsx          Client overview and account shortcuts
       orders/           Order history
+      quotes/           Quote list, creation, detail, and draft editing
       addresses/        Delivery addresses
       discounts/        Customer discounts
       profile/          Personal information
@@ -131,5 +132,31 @@ For application changes, check affected pages on mobile and desktop, including l
 The dashboard proxy checks for `access_token` and redirects to `/user/login`. Its layout and every page verify the token through an uncached backend lookup, deduplicated within the current render. Use `dashboard/_lib/session.js` in future protected pages and validate ownership on protected data operations. The client area requires a valid user session; administrative features would need separate authorization.
 
 See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) for the original findings, remediation status, and remaining backend/deployment work.
+
+## Client quotes (Devis)
+
+The dashboard includes **Mes devis**, with a searchable/filterable list, article search, optional matching tariffs, quantities, dimension overrides in mm, creation, detailed saved totals, draft editing, and duplication. Existing line IDs retain saved prices; replacing an article or tariff requests a fresh snapshot. The backend calculates discounts, TVA, and totals. This workflow does not create an order or payment. No PDF button is exposed because the documented REST API has no PDF endpoint.
+
+The editor uses compact inputs with each article on one row. **Ajouter un article** opens a modal showing reference, designation, height × width, and price, with 300 search results per page and previous/next navigation. Selections persist across pages and searches; confirm to add them together, or cancel to leave the quote unchanged. The selection respects the remaining capacity of the 100-line limit. Click an existing article to choose a single replacement. On smaller screens, the article table scrolls horizontally.
+
+Saving is manual. **Enregistrer les modifications** keeps the customer on the edit page, confirms success, and adopts the returned line IDs and price snapshots for subsequent edits. Creating a quote opens its edit page so the customer can continue working.
+
+Quotes are always available in the dashboard and reuse the existing API clients. Browser requests use `api.js` to call the same-origin ownership gateway; the gateway uses `apiServer` with `v1/` endpoints on the shared backend. No separate quote base URL or activation flag is needed.
+
+| Operation | Backend path relative to `/api/v1` |
+| --- | --- |
+| List own quotes | `GET /quotes` (`data`, `meta`) |
+| Create an own-account draft | `POST /quotes` (`data`) |
+| Read an owned quote | `GET /quotes/{id}` (`data`, including `lines`) |
+| Replace an owned draft | `PUT /quotes/{id}` (`data`, latest line IDs) |
+| Duplicate an owned quote | `POST /quotes/{id}/duplicate` (`data`) |
+| Search available articles | `GET /articles?search=...&per_page=100&page=...` (`data`, `meta`) |
+| Read an available article | `GET /articles/{id}` (`data`) |
+
+Browser requests go through `/api/client-quotes/...`. Each request validates the existing session. The shared server client forwards the current cookie bearer token, omits the legacy application key for `v1/` requests, and preserves validation errors/status codes. Article search assembles each 300-result UI page from backend pages of up to 100, honoring returned page-size limits and total counts. The gateway disables caching/redirect following, fixes the client identity, verifies ownership, and retains authoritative saved rates rather than trusting submitted prices or overrides. It allows only the owned draft-to-sent transition through POST /quotes/{id}/status; sent quotes are locked. The editor saves changes before sending. It exposes no administrative client lookups, other status transitions, deletion, or order conversion.
+
+The backend must authorize ordinary customers and enforce quote ownership. If the deployed backend still requires `super_admin` or `manage_quotes` as described in the supplied reference, its 403 is shown to the customer. The frontend does not grant permissions or substitute a staff token. Gateway checks supplement backend authorization and do not replace it.
+
+Quote regression tests use mock responses only. Do not use live create/update/duplicate requests for validation.
 
 See [AGENTS.md](AGENTS.md) for repository-specific guidance for coding agents and contributors.
