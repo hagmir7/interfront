@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeExperiences, buildCareerFormData, careerStepForField, mapCareerServerErrors, MAX_CV_SIZE, sendCareerApplication, validateCareerApplication, validateCareerFile } from "../src/lib/careers.mjs";
+import { activeExperiences, buildCareerFormData, careerStepForField, mapCareerServerErrors, MAX_CV_SIZE, validateCareerApplication, validateCareerFile } from "../src/lib/careers.mjs";
 const cv = () => new File(["%PDF-1.4"], "cv.pdf", { type: "application/pdf" });
 const valid = () => ({
   first_name: "Ali", last_name: "Test", email: "ali@test.com", phone: "+212600000000", city: "Nador", consent: true, website: "", cv: cv(),
@@ -69,17 +69,6 @@ test("422 indexes map to stable row IDs after removal and skipped blank rows", (
   const mapped = mapCareerServerErrors({ "educations.0.level": ["Niveau invalide"], "experiences.1.months": ["Durée invalide"], email: ["E-mail invalide"], educations: ["Formation requise"], "experiences.0": ["Ligne invalide"] }, rows);
   assert.deepEqual(mapped, { "educations.edu-b.level": "Niveau invalide", "experiences.exp-b.months": "Durée invalide", email: "E-mail invalide", educations: "Formation requise", "experiences.exp-a": "Ligne invalide" });
 });
-test("fetch uses environment origin, FormData and Accept without Content-Type or authentication", async () => {
-  const { body } = buildCareerFormData(valid()); const signal = new AbortController().signal;
-  await sendCareerApplication("https://backend.example/", body, { signal, fetcher: async (url, options) => {
-    assert.equal(url, "https://backend.example/api/careers/applications"); assert.equal(options.method, "POST");
-    assert.deepEqual(options.headers, { Accept: "application/json" }); assert.equal(options.body, body);
-    assert.equal(options.signal, signal); assert.equal(options.credentials, "omit");
-    return new Response("{}", { status: 201 });
-  } });
-  await assert.rejects(sendCareerApplication("", body));
-});
-
 test("CV is optional and absent from multipart when omitted", () => {
  const data = { ...valid(), cv: null };
  assert.deepEqual(validateCareerApplication(data), {});
@@ -91,14 +80,5 @@ test("step errors return to the corresponding step and new education levels vali
  for (const level of ["Bac", "Technicien", "Technicien spécialisé", "Master", "Doctorat"]) {
   const data = valid(); data.educations[0].level = level;
   assert.deepEqual(validateCareerApplication(data), {});
- }
-});
-
-test("careers URL accepts an origin or an API base without duplicating /api", async () => {
- for (const base of ["http://localhost:8000", "http://localhost:8000/", "http://localhost:8000/api", "http://localhost:8000/api/"]) {
-  await sendCareerApplication(base, new FormData(), { fetcher: async (url) => {
-   assert.equal(url, "http://localhost:8000/api/careers/applications");
-   return new Response("{}", { status: 422 });
-  }});
  }
 });

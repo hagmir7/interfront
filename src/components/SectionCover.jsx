@@ -168,20 +168,20 @@ const SectionConver = () => {
             De la cuisine aux placards, des salles de bain au parquet, nous concevons des solutions d&apos;aménagement haut de gamme, entièrement sur mesure.
           </p>
 
-          <div data-animate className="flex flex-col sm:flex-row items-start gap-4 pt-2">
+          <div data-animate className="flex flex-col sm:flex-row items-start gap-2 sm:gap-4 pt-2">
             <CLink
               href="/shop"
-              className="group relative overflow-hidden bg-red-600 hover:bg-red-500 rounded-xl px-8 py-4 flex items-center gap-3 font-semibold text-white shadow-[0_4px_32px_rgba(236,34,40,0.4)] transition-all duration-300 hover:shadow-[0_4px_48px_rgba(236,34,40,0.6)] hover:-translate-y-0.5"
+              className="group relative overflow-hidden bg-red-600 hover:bg-red-500 rounded-xl px-4 py-2.5 sm:px-8 sm:py-4 min-h-11 flex items-center gap-2 sm:gap-3 text-sm sm:text-base font-semibold text-white shadow-[0_4px_32px_rgba(236,34,40,0.4)] transition-all duration-300 hover:shadow-[0_4px_48px_rgba(236,34,40,0.6)] hover:-translate-y-0.5"
             >
-              <ShoppingCart size={19} className="transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+              <ShoppingCart size={19} className="size-4 sm:size-[19px] transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
               <span className="tracking-wide">Voir les produits</span>
             </CLink>
 
             <CLink
               href="/contact"
-              className="group bg-white/10 hover:bg-white/20 border border-white/25 backdrop-blur-md rounded-xl px-8 py-4 flex items-center gap-3 font-semibold text-white transition-all duration-300 hover:-translate-y-0.5"
+              className="group bg-white/10 hover:bg-white/20 border border-white/25 backdrop-blur-md rounded-xl px-4 py-2.5 sm:px-8 sm:py-4 min-h-11 flex items-center gap-2 sm:gap-3 text-sm sm:text-base font-semibold text-white transition-all duration-300 hover:-translate-y-0.5"
             >
-              <Mail size={19} className="transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+              <Mail size={19} className="size-4 sm:size-[19px] transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
               <span className="tracking-wide">Nous contacter</span>
             </CLink>
           </div>

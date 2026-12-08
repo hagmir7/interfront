@@ -102,16 +102,6 @@ export function mapCareerServerErrors(serverErrors, rows) {
   return errors;
 }
 
-export async function sendCareerApplication(apiOrigin, body, { signal, fetcher = fetch } = {}) {
-  if (!apiOrigin) throw new Error("Missing API configuration");
-  const base = apiOrigin.trim().replace(/\/+$/, "");
-  const apiBase = base.endsWith("/api") ? base : `${base}/api`;
-  return fetcher(`${apiBase}/careers/applications`, {
-    method: "POST", headers: { Accept: "application/json" }, body, signal,
-    credentials: "omit",
-  });
-}
-
 export function careerStepForField(key) {
   if (key.startsWith("educations") || key.startsWith("experiences")) return 1;
   if (key.startsWith("lang_")) return 2;

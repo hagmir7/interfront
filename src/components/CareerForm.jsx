@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Script from "next/script";
+import { sendCareerApplication } from "@/services/careers";
 import { ArrowLeft, ArrowRight, CircleAlert, CheckCircle2, FileCheck2, Loader2, Plus, RotateCcw, Trash2, Upload, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   EDUCATION_LEVELS, LANGUAGES, LANGUAGE_LEVELS, MAX_ROWS,
-  buildCareerFormData, mapCareerServerErrors, sendCareerApplication,
+  buildCareerFormData, mapCareerServerErrors,
   validateCareerApplication, validateCareerFile, careerStepForField,
 } from "@/lib/careers.mjs";
 
@@ -218,7 +219,7 @@ export default function CareerForm() {
     try {
       const { body, rows } = buildCareerFormData(data);
       const response = await sendCareerApplication(API_URL, body, { signal: controller.signal });
-      const result = await response.json().catch(() => ({}));
+      const result = response.data || {};
       if (response.status === 201 || (response.status === 200 && result.message === "ok")) {
         setSuccess(true);
       } else if (response.status === 422) {

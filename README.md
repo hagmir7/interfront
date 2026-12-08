@@ -179,7 +179,7 @@ NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 
 For production set NEXT_PUBLIC_API_URL to the deployed backend origin (for example https://app.intercocina.com). These public variables are included at build time: rebuild after changing them. `.env.local` stays ignored; no private secret belongs in NEXT_PUBLIC_* settings.
 
-The browser sends FormData directly to `{NEXT_PUBLIC_API_URL}/api/careers/applications`, with Accept: application/json and no manually set Content-Type. A dedicated public fetch call avoids the JSON/legacy-key/bearer headers of the existing Axios client. No new project dependency was added.
+The browser sends FormData directly to `{NEXT_PUBLIC_API_URL}/api/careers/applications`, with Accept: application/json and no manually set Content-Type. The careers service uses the shared Axios `api.post` client. It disables the default JSON Content-Type so the browser generates the multipart boundary, and opts out of legacy-key and bearer headers for this public endpoint. No new project dependency was added.
 
 Laravel must allow CORS from **https://www.intercocina.com**, and **http://localhost:3000** in local environment, including POST/OPTIONS and Accept/Content-Type. The backend implemented for this feature already scopes those origins to the careers route. Turnstile requires matching frontend site key/backend secret configuration and an allowed hostname in Cloudflare; its script is only loaded when the site key is set. The widget uses explicit rendering with French messages, expiry/failure handling and retries as described in [Cloudflare's widget documentation](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/).
 
@@ -200,7 +200,7 @@ npx eslint src/components/CareerForm.jsx src/lib/careers.mjs tests/careers.test.
 npm run build
 ```
 
-Verified: 50 Node regression tests pass, including twelve careers tests; targeted ESLint and production build pass. The build also emits existing dynamic-rendering diagnostics from unrelated catalogue routes before succeeding. No TypeScript source was introduced.
+Verified: 52 Node regression tests pass, including careers validation and Axios service tests; targeted ESLint and production build pass. The build also emits existing dynamic-rendering diagnostics from unrelated catalogue routes before succeeding. No TypeScript source was introduced.
 
 Headless Chrome checks with intercepted backend responses passed at desktop (1440px) and mobile (375px): validation/focus, stable row removal, maximum row counts, wrong/6 MB file rejection, exact multipart keys and headers, indexed 422 errors after a skipped row, 429/500/offline state preservation, pending/double-submit prevention, success and reset. Screenshots were visually inspected and no browser runtime exceptions occurred. Real email delivery and live Turnstile challenges were not exercised; use a staging backend for integration checks.
 
