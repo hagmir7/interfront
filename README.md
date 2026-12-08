@@ -160,3 +160,66 @@ The backend must authorize ordinary customers and enforce quote ownership. If th
 Quote regression tests use mock responses only. Do not use live create/update/duplicate requests for validation.
 
 See [AGENTS.md](AGENTS.md) for repository-specific guidance for coding agents and contributors.
+
+
+## Candidatures en ligne (`/carriere`)
+
+The existing invitation to email RH@INTERCOCINA.COM remains in place. `CareerForm` adds a public French application form underneath, reusing the shared Input/Button primitives, Figtree font and the page's red/gray palette. It is a client component inside the existing Next.js 16 App Router server page; no other page or shared API behavior changes.
+
+### Environment and deployment
+
+Added to `.env.local` and the tracked `.env.example`:
+
+```dotenv
+# Backend origin only, without /api or a trailing endpoint:
+NEXT_PUBLIC_API_URL=http://localhost:8000
+# Optional public site key, paired with TURNSTILE_SECRET on Laravel:
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+```
+
+For production set NEXT_PUBLIC_API_URL to the deployed backend origin (for example https://app.intercocina.com). These public variables are included at build time: rebuild after changing them. `.env.local` stays ignored; no private secret belongs in NEXT_PUBLIC_* settings.
+
+The browser sends FormData directly to `{NEXT_PUBLIC_API_URL}/api/careers/applications`, with Accept: application/json and no manually set Content-Type. A dedicated public fetch call avoids the JSON/legacy-key/bearer headers of the existing Axios client. No new project dependency was added.
+
+Laravel must allow CORS from **https://www.intercocina.com**, and **http://localhost:3000** in local environment, including POST/OPTIONS and Accept/Content-Type. The backend implemented for this feature already scopes those origins to the careers route. Turnstile requires matching frontend site key/backend secret configuration and an allowed hostname in Cloudflare; its script is only loaded when the site key is set. The widget uses explicit rendering with French messages, expiry/failure handling and retries as described in [Cloudflare's widget documentation](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/).
+
+### Behavior and assumptions
+
+- The URL variable accepts either a backend origin or an API base ending in `/api/`; the careers request normalizes it to avoid duplicating `/api`. Local configuration assumes Laravel runs at localhost:8000. Other API helpers retain their existing configuration.
+- The compact four-step form validates each stage before advancing and returns to the relevant stage for server errors. CV is optional. One formation is required and cannot be removed; each repeatable section allows at most ten rows. Experience starts empty. Completely blank experience rows are skipped; partially completed rows require both company and integer months (1–600).
+- Stable row IDs keep values/errors attached to rows when others are removed. Submitted rows are reindexed for multipart keys; Laravel dotted error indexes are mapped through that submission snapshot, including skipped blank experiences.
+- Years must have four digits and fall between 1960 and current year + 5. Field lengths, education choices and CECRL levels mirror Laravel. Browser file checks use extension, reported MIME and size; Laravel remains responsible for real content validation. Multiple-dot filenames are rejected to match backend double-extension handling.
+- Validation is inline and focuses the first error. Controls are locked while sending; a synchronous guard blocks duplicate submissions. Errors preserve fields and the CV; success replaces the form and offers a full reset. There is a 30-second network timeout.
+- Empty language fields are sent empty, consent as `1`, and the off-screen website honeypot is retained. The backend's benign 200 honeypot response is treated as success. No personal information is written to console or browser storage.
+
+### Tests and manual verification
+
+```sh
+npm test
+npx eslint src/components/CareerForm.jsx src/lib/careers.mjs tests/careers.test.mjs "src/app/(storefront)/(pages)/carriere/page.jsx"
+npm run build
+```
+
+Verified: 50 Node regression tests pass, including twelve careers tests; targeted ESLint and production build pass. The build also emits existing dynamic-rendering diagnostics from unrelated catalogue routes before succeeding. No TypeScript source was introduced.
+
+Headless Chrome checks with intercepted backend responses passed at desktop (1440px) and mobile (375px): validation/focus, stable row removal, maximum row counts, wrong/6 MB file rejection, exact multipart keys and headers, indexed 422 errors after a skipped row, 429/500/offline state preservation, pending/double-submit prevention, success and reset. Screenshots were visually inspected and no browser runtime exceptions occurred. Real email delivery and live Turnstile challenges were not exercised; use a staging backend for integration checks.
+
+Manual checks (staging/test data only):
+
+1. **Valid submission:** fill personal details, one formation, CV and consent. Submit; verify pending text, one request, 201 confirmation and reset through “Envoyer une autre candidature”.
+2. **No formation:** confirm the last formation's remove button is disabled. Submit its fields empty and check inline errors/focus. `tests/careers.test.mjs` also validates an empty education array, since the normal UI prevents removing the last row.
+3. **Two formations and two experiences:** fill both lists, remove/re-add a row and verify the other values remain. Inspect multipart keys `educations[0][level]`, `educations[1][speciality]`, `experiences[0][company]`, `experiences[1][months]`. Add a blank experience before a filled one and verify it is skipped. Mock a 422 for `experiences.1.months` and verify it appears on the second submitted experience.
+4. **Wrong file:** select a TXT or a mismatched extension/MIME file; check the inline rejection and that no request is sent. Check that replacing/removing a valid CV works.
+5. **6 MB file:** select a PDF larger than 5 MiB; verify rejection. A PDF at the limit passes client size validation; Laravel validates its content.
+6. **Backend offline:** block the careers request in DevTools, submit valid fields, and verify the French error, retained values/file and re-enabled submit button. Also check mocked 429/500 responses.
+7. **Accessibility/mobile:** use keyboard-only navigation, check row announcements and error focus, privacy link in a new tab, one-column mobile/two-column desktop personal fields, three formation fields on a single desktop row, four language selects on desktop/two per row on mobile, and visible focus.
+8. **Optional Turnstile:** configure a test site key and matching backend test secret, rebuild, complete the challenge and inspect cf-turnstile-response. Check expiry, blocked-script error, retry, and token refresh after an unsuccessful request.
+
+Created files: `src/components/CareerForm.jsx`, `src/lib/careers.mjs`, `tests/careers.test.mjs`, `.env.example`.
+Changed files: `src/app/(storefront)/(pages)/carriere/page.jsx`, `.env.local` (local only), `.gitignore`, `README.md`. Pre-existing AGENTS.md and .vscode changes were preserved.
+
+The education list also includes Bac, Technicien, Technicien spécialisé, Master and Doctorat. Run the Laravel migration `2026_12_08_000002_make_career_cv_optional` when deploying the optional CV change. Existing CV format/size checks still apply when a file is selected.
+
+Career form navigation uses the same 240 ms fade/slide between stages and scrolls/focuses the Postuler en ligne heading on Continue/Previous. Native animations respect reduced-motion preferences and keep fields mounted to preserve the selected file. Formation fields now share one row on mobile as well as desktop, with compact year controls. The personalized thank-you screen includes an animated checkmark, confirmation and next steps. Browser checks cover 320px/375px mobile layouts, desktop, scrolling, arrows, retained file selection, error recovery and reduced motion.
+
+Quotes UI verification covers the signed-out redirect, search/status filters, pagination, loading/empty/error/retry states, multi-page article selection, validation, offline data preservation, manual save/edit, saved line IDs, save-before-send and locked sent quotes. Authenticated browser tests use an isolated fixture server and intercepted mutation responses; no real quotes are created or modified. Mobile table scrolling stays inside its container. Validation links each field to its error text, focuses the first invalid field (or summary), and clears stale indexed errors when the form or article list changes.

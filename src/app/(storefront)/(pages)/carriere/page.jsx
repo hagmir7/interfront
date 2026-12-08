@@ -1,5 +1,6 @@
 import React from 'react'
 import Image from 'next/image'
+import CareerForm from '@/components/CareerForm'
 
 export const metadata = {
   title: 'Carrière chez Intercocina | Rejoignez notre équipe',
@@ -84,7 +85,7 @@ export default function Page() {
               <span className="text-gray-500">chez</span> Intercocina
             </h1>
             <p className="mt-5 max-w-md text-gray-700 text-sm sm:text-base leading-relaxed">
-              L'humain au cœur de notre performance industrielle — expertise,
+              L’humain au cœur de notre performance industrielle — expertise,
               innovation et cuisines sur mesure de haute qualité.
             </p>
           </div>
@@ -116,17 +117,17 @@ export default function Page() {
             À propos
           </span>
         </div>
-        <h3
+        <h2
           className="text-3xl sm:text-4xl font-black tracking-tight leading-[1.1] text-gray-900 mb-6"
           style={{ fontFamily: "'Cormorant Garamond', serif" }}
         >
           Carrière chez <span className="text-[#e4373a]">Intercocina</span>
-        </h3>
+        </h2>
 
         <div className="space-y-4 text-gray-700 text-base lg:text-lg leading-relaxed">
           <p>
-            Intercocina place l'humain au cœur de sa performance industrielle.
-            Grâce à l'expertise de ses équipes et à une vision orientée innovation,
+            Intercocina place l’humain au cœur de sa performance industrielle.
+            Grâce à l’expertise de ses équipes et à une vision orientée innovation,
             nous accompagnons la croissance de nos partenaires professionnels en
             proposant des solutions de cuisines sur mesure de haute qualité.
           </p>
@@ -151,6 +152,8 @@ export default function Page() {
             RH@INTERCOCINA.COM
           </a>
         </p>
+
+        <CareerForm />
 
         <div className="border-t border-gray-100 my-8 max-w-2xl" />
         {/* <Image src={''} width={800} height={400} alt='ca' /> */}

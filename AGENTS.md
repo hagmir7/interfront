@@ -84,3 +84,13 @@ npm run build
 - Documentation-only changes need a content review and `git diff --check`; they do not require an application build.
 - Do not edit generated `.next/` or `node_modules/` contents. Keep dependency and lockfile changes intentional and use npm for this repository.
 - Update this file when a change materially alters the architecture, commands, or workflows described here.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

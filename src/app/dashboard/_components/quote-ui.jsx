@@ -1,10 +1,10 @@
 import { quoteDimensions, quoteEditorTotals, quoteMoney, quoteStatuses } from "@/lib/quotes.mjs";
 
-export const quoteInputClass = "mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100 disabled:bg-slate-50";
+export const quoteInputClass = "mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100 aria-invalid:border-red-500 aria-invalid:ring-red-100 disabled:bg-slate-50";
 export const quoteButtonClass = "inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50";
 export const quoteSecondaryClass = "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50";
 
-export const quoteCompactInputClass = "h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100 disabled:bg-slate-50";
+export const quoteCompactInputClass = "h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100 aria-invalid:border-red-500 aria-invalid:ring-red-100 disabled:bg-slate-50";
 export const quoteCompactPrimaryClass = "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50";
 export const quoteCompactSecondaryClass = "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50";
 
@@ -13,13 +13,13 @@ export function QuoteStatus({ status }) {
   return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${info.className}`}>{info.label}</span>;
 }
 
-export function QuoteError({ error }) {
+export function QuoteError({ error, id }) {
   if (!error) return null;
   const fields = { quantity: "Quantité", article_id: "Article", tariff_id: "Tarif", quote_date: "Date", valid_until: "Validité", notes: "Notes", lines: "Articles", ...Object.fromEntries(quoteDimensions) };
   return (
-    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+    <div id={id} tabIndex={id ? -1 : undefined} role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 focus:outline-none focus:ring-2 focus:ring-red-200">
       <p className="font-medium">{error.message}</p>
-      {!!Object.keys(error.errors || {}).length && <ul className="mt-2 list-disc space-y-1 pl-5">{Object.entries(error.errors).flatMap(([key, messages]) => (Array.isArray(messages) ? messages : [messages]).map((message, index) => <li key={`${key}-${index}`}>{key.startsWith("lines.") ? `Article ${Number(key.split(".")[1]) + 1} — ` : ""}{fields[key.split(".").at(-1)] || "Information"} : {String(message)}</li>))}</ul>}
+      {!!Object.keys(error.errors || {}).length && <ul className="mt-2 list-disc space-y-1 pl-5">{Object.entries(error.errors).flatMap(([key, messages]) => (Array.isArray(messages) ? messages : [messages]).map((message, index) => <li id={id ? `${id}-${key}-${index}` : undefined} key={`${key}-${index}`}>{key.startsWith("lines.") ? `Article ${Number(key.split(".")[1]) + 1} — ` : ""}{fields[key.split(".").at(-1)] || "Information"} : {String(message)}</li>))}</ul>}
     </div>
   );
 }
