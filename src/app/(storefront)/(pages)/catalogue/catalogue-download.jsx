@@ -77,12 +77,12 @@ export default function CatalogueDownload() {
           event.preventDefault();
           void download();
         }}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-red-600 px-6 py-4 font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-600 aria-disabled:cursor-wait aria-disabled:opacity-70 sm:w-auto"
+        className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-600 aria-disabled:cursor-wait aria-disabled:opacity-70 sm:min-h-12 sm:w-auto sm:gap-3 sm:rounded-lg sm:px-6 sm:text-base"
       >
-        <Download size={20} aria-hidden="true" />
+        <Download size={20} className="shrink-0" aria-hidden="true" />
         {status === "loading" ? "Préparation du catalogue…" : "Télécharger le catalogue"}
       </a>
-      <p role="status" aria-live="polite" className="mt-4 min-h-12 max-w-md text-sm leading-relaxed text-neutral-600">{messages[status]}</p>
+      <p role="status" aria-live="polite" className="mx-auto mt-3 min-h-12 max-w-md text-xs leading-relaxed text-pretty text-neutral-600 sm:mx-0 sm:mt-4 sm:text-sm">{messages[status]}</p>
     </div>
   );
 }
