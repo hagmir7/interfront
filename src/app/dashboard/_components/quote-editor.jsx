@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PackagePlus, Plus, Trash2 } from "lucide-react";
 import { quoteRequest } from "@/services/quotes";
-import { buildQuotePayload, editorLineFromSnapshot, quoteDimensions, quoteMoney, quoteToday } from "@/lib/quotes.mjs";
+import { buildQuotePayload, editorLineFromSnapshot, quoteDimensions, quoteMoney } from "@/lib/quotes.mjs";
 import QuoteArticleDialog from "./quote-article-dialog";
 import { QuoteEditorTotals, QuoteError, quoteCompactInputClass, quoteCompactPrimaryClass, quoteCompactSecondaryClass } from "./quote-ui";
 
@@ -14,8 +14,6 @@ export default function QuoteEditor({ initialQuote = null, readOnly = false }) {
   const form = useRef(null);
   const errorId = useId();
   const [savedQuote, setSavedQuote] = useState(initialQuote);
-  const [date, setDate] = useState(initialQuote?.quote_date?.slice(0, 10) || quoteToday);
-  const [validUntil, setValidUntil] = useState(initialQuote?.valid_until?.slice(0, 10) || "");
   const [notes, setNotes] = useState(initialQuote?.notes || "");
   const [lines, setLines] = useState(() => initialQuote ? initialQuote.lines.map((line, index) => ({ ...editorLineFromSnapshot(line), key: `line-${index}` })) : []);
   const nextKey = useRef(initialQuote?.lines?.length || 0);
@@ -71,13 +69,11 @@ export default function QuoteEditor({ initialQuote = null, readOnly = false }) {
     setSuccess(null);
     setSaving(true);
     try {
-      const body = buildQuotePayload({ date, validUntil, notes, lines });
+      const body = buildQuotePayload({ notes, lines });
       const response = await quoteRequest(savedQuote ? `quotes/${savedQuote.id}` : "quotes", { method: savedQuote ? "PUT" : "POST", body });
       const updated = response?.data;
       if (!Number.isSafeInteger(Number(updated?.id)) || Number(updated.id) < 1 || !Array.isArray(updated.lines)) throw new Error("La réponse du service des devis est invalide.");
       setSavedQuote(updated);
-      setDate(updated.quote_date?.slice(0, 10) || date);
-      setValidUntil(updated.valid_until?.slice(0, 10) || "");
       setNotes(updated.notes || "");
       setLines(updated.lines.map((line, index) => ({ ...editorLineFromSnapshot(line), key: lines[index]?.key || `line-${nextKey.current++}` })));
       setSuccess("Devis enregistré. Vous pouvez continuer à le modifier.");
@@ -97,12 +93,6 @@ export default function QuoteEditor({ initialQuote = null, readOnly = false }) {
         <QuoteError error={error} id={errorId} />
         {success && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">{success}</p>}
         <fieldset disabled={readOnly || saving} aria-label={readOnly ? "Détail du devis en lecture seule" : "Modifier le devis"} className="min-w-0 space-y-5">
-          <div className="flex flex-col gap-4 rounded-lg bg-slate-50 p-3 sm:flex-row sm:items-end">
-            <label className="min-w-0 flex-1 text-sm font-medium">Notes <span className="font-normal text-slate-500">(facultatif)</span><textarea {...fieldErrorProps("notes")} rows={2} maxLength={10000} value={notes} onChange={event => setNotes(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100" placeholder="Précisions sur votre projet…" /></label>
-            <label className="text-sm font-medium sm:w-40">Date du devis<input {...fieldErrorProps("quote_date")} type="date" required value={date} onChange={event => setDate(event.target.value)} className={`${quoteCompactInputClass} mt-1`} /></label>
-            <label className="text-sm font-medium sm:w-40">Valable jusqu’au<input {...fieldErrorProps("valid_until")} type="date" min={date} value={validUntil} onChange={event => setValidUntil(event.target.value)} className={`${quoteCompactInputClass} mt-1`} /></label>
-          </div>
-
           <section aria-labelledby="quote-articles-heading" className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="quote-articles-heading" className="text-base font-semibold">Articles du devis <span className="ml-1 text-xs font-normal text-slate-500">{lines.length} / 100</span></h2>
@@ -140,7 +130,10 @@ export default function QuoteEditor({ initialQuote = null, readOnly = false }) {
               </div>
             ) : <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center"><PackagePlus className="mx-auto mb-2 size-6 text-slate-300" aria-hidden="true" /><p className="text-sm text-slate-500">Ajoutez votre premier article pour commencer le devis.</p></div>}
             <p className="text-xs leading-relaxed text-slate-500">{readOnly ? "Dimensions en mm. Devis en lecture seule." : "Dimensions en mm. Effacez une dimension pour la laisser vide. Cliquez sur un article pour le remplacer au prix actuel."}</p>
-            <QuoteEditorTotals lines={lines} savedQuote={savedQuote} />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_24rem] md:items-start">
+              <label className="block min-w-0 text-sm font-medium">Notes <span className="font-normal text-slate-500">(facultatif)</span><textarea {...fieldErrorProps("notes")} rows={4} maxLength={10000} value={notes} onChange={event => setNotes(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100" placeholder="Précisions sur votre projet…" /></label>
+              <QuoteEditorTotals lines={lines} savedQuote={savedQuote} />
+            </div>
           </section>
           {!readOnly && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4"><Link href={savedQuote ? `/dashboard/quotes/${savedQuote.id}` : "/dashboard/quotes"} className={quoteCompactSecondaryClass}>Annuler</Link><button type="submit" disabled={saving || !lines.length} className={quoteCompactPrimaryClass}>{saving ? "Enregistrement…" : savedQuote ? "Enregistrer les modifications" : "Enregistrer le devis"}</button></div>}
         </fieldset>

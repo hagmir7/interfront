@@ -44,11 +44,6 @@ function decimal(value, places, maximum, minimum = 0) {
   return new RegExp(`^\\d+(?:\\.\\d{1,${places}})?$`).test(text) && Number(text) >= minimum && Number(text) <= maximum;
 }
 
-function validDate(value) {
-  const date = new Date(`${value}T12:00:00Z`);
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
 export function editorLineFromSnapshot(line) {
   return {
     article: { id: line.article_id, reference: line.reference, designation: line.designation, price: line.unit_price,
@@ -108,10 +103,8 @@ export function quoteEditorTotals(lines, savedQuote = null) {
   };
 }
 
-export function buildQuotePayload({ date, validUntil, notes, lines }) {
+export function buildQuotePayload({ notes, lines }) {
   const errors = {};
-  if (!validDate(date)) errors.quote_date = ["Choisissez une date valide."];
-  if (validUntil && (!validDate(validUntil) || validUntil < date)) errors.valid_until = ["La validité doit être postérieure ou égale à la date du devis."];
   if (String(notes ?? "").length > 10000) errors.notes = ["Les notes sont limitées à 10 000 caractères."];
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > 100) errors.lines = ["Ajoutez entre 1 et 100 articles."];
   const payloadLines = (Array.isArray(lines) ? lines : []).map((line, index) => {
@@ -134,5 +127,5 @@ export function buildQuotePayload({ date, validUntil, notes, lines }) {
     return result;
   });
   if (Object.keys(errors).length) throw new QuoteValidationError("Vérifiez les informations du devis.", errors);
-  return { quote_date: date, valid_until: validUntil || null, notes: notes?.trim() || null, lines: payloadLines };
+  return { notes: notes?.trim() || null, lines: payloadLines };
 }

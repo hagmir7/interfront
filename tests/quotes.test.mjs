@@ -75,7 +75,8 @@ test("new quote payload omits prices, identity, and optional default rates and d
   const payload = buildQuotePayload({ date: "2026-11-30", validUntil: "", notes: " Projet ", lines: [{ article, tariffId: "", quantity: "0.125", dimensions: {} }] });
   assert.deepEqual(payload.lines[0], { article_id: 12, tariff_id: null, quantity: "0.125" });
   assert.equal(payload.notes, "Projet");
-  assert.equal(payload.valid_until, null);
+  assert.equal(Object.hasOwn(payload, "quote_date"), false);
+  assert.equal(Object.hasOwn(payload, "valid_until"), false);
   assert.ok(!Object.hasOwn(payload, "client_id"));
 });
 
@@ -108,9 +109,9 @@ test("continued editing uses the latest saved line IDs and snapshots on the next
   assert.equal(continuedLine.article.price, "155.00");
 });
 
-test("invalid dates, precision, negative dimensions, and unrelated tariffs are rejected", () => {
+test("invalid precision, negative dimensions, and unrelated tariffs are rejected", () => {
   const row = { article, tariffId: "", quantity: "1", dimensions: {} };
-  for (const changes of [{ date: "2026-99-99" }, { date: "2026-02-30" }, { validUntil: "2026-11-29" }, { lines: [] }, { lines: [{ ...row, quantity: "0" }] }, { lines: [{ ...row, quantity: "1.0001" }] }, { lines: [{ ...row, dimensions: { width: "-1" } }] }, { lines: [{ ...row, tariffId: "99" }] }]) {
+  for (const changes of [{ lines: [] }, { lines: [{ ...row, quantity: "0" }] }, { lines: [{ ...row, quantity: "1.0001" }] }, { lines: [{ ...row, dimensions: { width: "-1" } }] }, { lines: [{ ...row, tariffId: "99" }] }]) {
     assert.throws(() => buildQuotePayload({ date: "2026-11-30", lines: [row], ...changes }), QuoteValidationError);
   }
 });
@@ -258,4 +259,16 @@ test("backend validation errors remain actionable and unsupported administrative
   await assert.rejects(blocked.api.handle({ method: "POST", path: "quotes/1/status", body: { status: "accepted" } }), error => error.status === 404);
   await assert.rejects(blocked.api.handle({ method: "GET", path: "clients" }), error => error.status === 404);
   assert.equal(blocked.calls.length, 0);
+});
+
+test("client payloads leave quote dates to Laravel and discard supplied date fields", () => {
+ const payload = buildQuotePayload({ notes: "Test", lines: [{ article, quantity: "1", tariffId: "", dimensions: {} }] });
+ assert.equal(Object.hasOwn(payload, "quote_date"), false);
+ assert.equal(Object.hasOwn(payload, "valid_until"), false);
+ const created = sanitizeQuoteInput({ ...input, quote_date: "1990-01-01", valid_until: "2099-01-01" }, 7);
+ const updated = sanitizeQuoteInput({ ...input, quote_date: "1990-01-01", valid_until: "2099-01-01" }, 7, quote);
+ for (const value of [created, updated]) {
+  assert.equal(Object.hasOwn(value, "quote_date"), false);
+  assert.equal(Object.hasOwn(value, "valid_until"), false);
+ }
 });

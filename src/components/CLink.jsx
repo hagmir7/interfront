@@ -18,22 +18,30 @@ export default function CLink({ href, children, ...props }) {
 }
 
 function CLinkWithParams({ href, pathname, children, ...props }) {
+  const { onClick } = props;
   const searchParams = useSearchParams();
   const currentUrl = searchParams ? `${pathname}?${searchParams}` : pathname;
 
   const handleClick = useCallback(
     (e) => {
+      onClick?.(e);
+      if (
+        e.defaultPrevented ||
+        e.currentTarget.hasAttribute("download") ||
+        (e.currentTarget.target && e.currentTarget.target !== "_self") ||
+        e.button !== 0 ||
+        e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+      ) {
+        return;
+      }
       if (href === pathname || href === currentUrl) {
         return;
       }
       if (typeof href === "string" && href.startsWith("/")) {
         NProgress.start();
-        if (props.onClick) {
-          props.onClick(e);
-        }
       }
     },
-    [href, pathname, currentUrl, props.onClick]
+    [href, pathname, currentUrl, onClick]
   );
 
   return (

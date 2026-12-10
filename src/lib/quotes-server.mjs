@@ -1,5 +1,5 @@
 // Server-side gateway. Never import this module into a client component.
-import { buildQuotePayload, quoteDimensions, quoteStatuses, quoteToday, QuoteValidationError } from "./quotes.mjs";
+import { buildQuotePayload, quoteDimensions, quoteStatuses, QuoteValidationError } from "./quotes.mjs";
 
 export class QuoteApiError extends Error {
   constructor(status, message, errors = {}) {
@@ -32,8 +32,6 @@ const lineFields = ["id", "line_number", "article_id", "tariff_id", "reference",
 export function sanitizeQuoteInput(body, userId, existing = null) {
   if (!body || typeof body !== "object" || Array.isArray(body) || !Array.isArray(body.lines) || body.lines.length < 1 || body.lines.length > 100) throw new QuoteApiError(422, "Ajoutez entre 1 et 100 articles.", { lines: ["Le devis doit contenir entre 1 et 100 articles."] });
   if (body.notes != null && typeof body.notes !== "string") throw new QuoteApiError(422, "Les notes doivent être du texte.");
-  if (Object.hasOwn(body, "quote_date") && typeof body.quote_date !== "string") throw new QuoteApiError(422, "Choisissez une date valide.");
-  if (body.valid_until != null && typeof body.valid_until !== "string") throw new QuoteApiError(422, "Choisissez une date de validité valide.");
   const lines = body.lines.map((line, index) => {
     if (!line || typeof line !== "object" || !positiveId(line.article_id) || (line.tariff_id != null && !positiveId(line.tariff_id))) throw new QuoteApiError(422, "Sélectionnez un article et un tarif valides.", { [`lines.${index}.article_id`]: ["Article ou tarif invalide."] });
     const tariffId = line.tariff_id == null ? null : Number(line.tariff_id);
@@ -50,8 +48,6 @@ export function sanitizeQuoteInput(body, userId, existing = null) {
   });
   try {
     const payload = buildQuotePayload({
-      date: body.quote_date ?? existing?.quote_date?.slice(0, 10) ?? quoteToday(),
-      validUntil: Object.hasOwn(body, "valid_until") ? body.valid_until : existing?.valid_until?.slice(0, 10),
       notes: Object.hasOwn(body, "notes") ? body.notes : existing?.notes, lines,
     });
     return { ...payload, client_id: Number(userId) };

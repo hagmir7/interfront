@@ -27,7 +27,10 @@ function DashboardNavigation({ mobile = false }) {
   return (
     <>
       <Link href="/dashboard" className="mb-8 flex shrink-0 flex-col items-start gap-3 px-3" aria-label="Intercocina — Espace client">
-        <Image src="/icons/intercocina-logo.png" alt="Intercocina" width={458} height={265} className="h-auto w-36" priority />
+        <h1 data-animate="true" className="text-2xl font-black leading-[1.08] max-w-4xl anim-in">
+          <span className="text-[#c8c8ca] tracking-widest" style={{ fontFamily: 'DOCK11-Heavy, sans-serif' }}>INTER</span>
+          <span className="text-[#ec2228] tracking-widest" style={{ fontFamily: 'DOCK11-Heavy, sans-serif' }}>COCINA</span>
+        </h1>
         <span className="text-sm font-medium text-slate-500">Espace client</span>
       </Link>
       <nav aria-label="Navigation de l’espace client" className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-5">

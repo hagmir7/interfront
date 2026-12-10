@@ -27,11 +27,24 @@ function LoadingBarWithParams({ pathname }) {
     });
 
     const handleAnchorClick = (e) => {
-      const target = e.target.closest("a");
+      const target = e.target.closest?.("a");
+      if (
+        !target ||
+        target.hasAttribute("download") ||
+        (target.target && target.target !== "_self") ||
+        e.button !== 0 ||
+        e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+      ) {
+        return;
+      }
       if (target && target.getAttribute("href")?.startsWith("/")) {
         const href = target.getAttribute("href");
-
-        if (href === pathname || href === `${pathname}${searchParams ? `?${searchParams}` : ""}`) {
+        const destination = new URL(href, window.location.href);
+        const current = new URL(window.location.href);
+        if (
+          destination.origin !== current.origin ||
+          (destination.pathname === current.pathname && destination.search === current.search)
+        ) {
           return;
         }
 
