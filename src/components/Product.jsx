@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
+import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { LoaderCircle, ShoppingCart, Star, TriangleAlert } from "lucide-react"
+import { CheckCircle2, LoaderCircle, ShoppingCart, Star, TriangleAlert } from "lucide-react"
 import DimentionLoading from "./ui/dimention-loading"
 import ColorDisclaimer from "./ColorDisclaimer"
 import { useCart } from "@/context/CartContext"
@@ -138,6 +139,7 @@ const Product = ({ product, onColorChange, initialCode }) => {
 
   // UI
   const [spinner, setSpinner] = useState(false)
+  const [cartConfirmation, setCartConfirmation] = useState(null)
   const [colorError, setColorError] = useState(null)
   const [dimensionError, setDimensionError] = useState(null)
 
@@ -330,7 +332,9 @@ const Product = ({ product, onColorChange, initialCode }) => {
   }
 
   async function handleAddToCart() {
-    if (spinner || !validate()) return
+    if (spinner) return
+    setCartConfirmation(null)
+    if (!validate()) return
 
     setSpinner(true)
 
@@ -366,6 +370,7 @@ const Product = ({ product, onColorChange, initialCode }) => {
           special,
         },
       })
+      setCartConfirmation({ quantity })
     } finally {
       setSpinner(false)
     }
@@ -558,6 +563,16 @@ const Product = ({ product, onColorChange, initialCode }) => {
           )}
           Ajouter au panier
         </button>
+      </div>
+
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {cartConfirmation && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            <CheckCircle2 className="size-5 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span className="flex-1 font-medium">{cartConfirmation.quantity > 1 ? `${cartConfirmation.quantity} articles ajoutés au panier.` : "Produit ajouté au panier."}</span>
+            <Link href="/cart" className="font-semibold underline underline-offset-2 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Voir le panier</Link>
+          </div>
+        )}
       </div>
 
       <ColorDisclaimer />
