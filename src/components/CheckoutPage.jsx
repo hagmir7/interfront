@@ -63,7 +63,7 @@ export default function CheckoutPage() {
     setMessage(null);
 
     try {
-      const response = await api.post("orders", {
+      const response = await api.post("orders/store", {
         address_id: selectedAddress,
         payment: paymentMethod,
         shipping_id: shippingMethod,

@@ -16,7 +16,7 @@ const STEPS = ["Coordonnées", "Parcours", "Langues", "Envoi"];
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-const INITIAL_FIELDS = { first_name: "", last_name: "", email: "", phone: "", city: "", lang_arabic: "", lang_french: "", lang_english: "", lang_spanish: "", website: "", consent: false };
+const INITIAL_FIELDS = { first_name: "", last_name: "", email: "", phone: "", city: "", lang_arabic: "", lang_french: "", lang_english: "", lang_spanish: "", skills: "", website: "", consent: false };
 const initialEducation = () => [{ id: "initial", level: "", speciality: "", year: "" }];
 const controlClass = "h-9 w-full rounded-lg border border-gray-300 bg-white px-2.5 text-base md:text-sm text-gray-900 shadow-none outline-none focus-visible:border-[#e4373a] focus-visible:ring-2 focus-visible:ring-[#e4373a]/25 aria-invalid:border-red-600 disabled:opacity-60";
 const primaryClass = "h-10 whitespace-normal bg-[#e4373a] px-4 text-white hover:bg-[#c82e31] focus-visible:ring-[#e4373a]/40";
@@ -387,6 +387,12 @@ export default function CareerForm() {
               <select {...inputProps(key)} aria-describedby={`${id("language-hint")}${errors[key] ? ` ${id(key)}-error` : ""}`} value={fields[key]} onChange={changeField}><option value="">Non renseigné</option>{LANGUAGE_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}</select>
             </Field>)}
           </div>
+          <div className="mt-4">
+            <Field id={id("skills")} label="Compétences" error={errors.skills}>
+              <textarea {...inputProps("skills")} rows={4} maxLength={2000} value={fields.skills} onChange={changeField} placeholder="Ex. : gestion de projet, Excel, service client" className={`${controlClass} h-auto min-h-24 py-2`} />
+            </Field>
+            <p className="mt-1 text-xs text-gray-500">Facultatif · 2 000 caractères maximum.</p>
+          </div>
         </fieldset>
 
         <fieldset {...groupProps("cv-group")} hidden={step !== 3}>
@@ -396,7 +402,7 @@ export default function CareerForm() {
             <Field id={id("cv")} label="Joindre votre CV (facultatif)" error={errors.cv}>
               <Input {...inputProps("cv")} ref={fileInput} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby={`${id("cv-hint")}${errors.cv ? ` ${id("cv")}-error` : ""}`} className={`${controlClass} h-auto min-h-9 py-1 file:mr-3 file:rounded file:bg-gray-100 file:px-2 file:text-gray-800`} onChange={chooseFile} />
             </Field>
-            <p id={id("cv-hint")} className="mt-3 text-xs text-gray-500">PDF, DOC ou DOCX · 5 Mo maximum · Nom du fichier sans double extension.</p>
+            <p id={id("cv-hint")} className="mt-3 text-xs text-gray-500">PDF, DOC ou DOCX · 5 Mo maximum · Nom du fichier sans double extension. Le CV est transmis à VirusTotal pour analyse de sécurité et peut être partagé avec sa communauté. Vous pouvez envoyer votre candidature sans CV.</p>
             {cv && <div className="mt-3 flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1 break-all text-sm text-gray-700">{cv.name} <span className="text-gray-500">({cv.size < 1024 ? `${cv.size} octets` : cv.size < 1024 * 1024 ? `${(cv.size / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Ko` : `${(cv.size / 1024 / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} Mo`})</span></p>
               <Button type="button" variant="ghost" size="sm" aria-label="Supprimer le CV sélectionné" onClick={() => { setCv(null); if (fileInput.current) fileInput.current.value = ""; clearError("cv"); setAnnouncement("CV supprimé."); focusField("cv"); }}><Trash2 aria-hidden="true" />Supprimer</Button>
@@ -411,7 +417,7 @@ export default function CareerForm() {
         <div hidden={step !== 3}>
           <div className="flex items-start gap-3">
             <input {...inputProps("consent")} type="checkbox" required checked={fields.consent} onChange={changeField} className="mt-1 size-5 shrink-0 accent-[#e4373a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4373a]" />
-            <label htmlFor={id("consent")} className="text-sm leading-relaxed text-gray-700">J’accepte que mes données personnelles et, le cas échéant, mon CV soient traités par Intercocina dans le cadre de ma candidature, conformément à la <a href="/policies/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-[#c82e31] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#e4373a]">politique de confidentialité<span className="sr-only"> (nouvel onglet)</span></a>. <span aria-hidden="true" className="text-[#e4373a]">*</span></label>
+            <label htmlFor={id("consent")} className="text-sm leading-relaxed text-gray-700">J’accepte que mes données personnelles et, le cas échéant, mon CV soient traités par Intercocina dans le cadre de ma candidature, et que mon CV soit transmis à VirusTotal pour analyse de sécurité, conformément à la <a href="/policies/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-[#c82e31] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#e4373a]">politique de confidentialité<span className="sr-only"> (nouvel onglet)</span></a>. <span aria-hidden="true" className="text-[#e4373a]">*</span></label>
           </div>
           <ErrorText id={`${id("consent")}-error`}>{errors.consent}</ErrorText>
         </div>

@@ -4,6 +4,7 @@ export const LANGUAGES = { lang_arabic: "Arabe", lang_french: "Français", lang_
 export const MAX_ROWS = 10;
 export const MAX_CV_SIZE = 5 * 1024 * 1024;
 const PERSONAL = { first_name: 100, last_name: 100, email: 191, phone: 30, city: 100 };
+const MAX_SKILLS_LENGTH = 2000;
 const MIME_TYPES = {
   pdf: ["application/pdf"],
   doc: ["application/msword"],
@@ -54,6 +55,7 @@ export function validateCareerApplication(data, { currentYear = new Date().getFu
   for (const key of Object.keys(LANGUAGES)) {
     if (data[key] && !LANGUAGE_LEVELS.includes(data[key])) errors[key] = "Choisissez un niveau de A1 à C2.";
   }
+  if (text(data.skills).length > MAX_SKILLS_LENGTH) errors.skills = `Les compétences ne doivent pas dépasser ${MAX_SKILLS_LENGTH} caractères.`;
   const fileError = validateCareerFile(data.cv);
   if (fileError) errors.cv = fileError;
   if (!data.consent) errors.consent = "Votre consentement est nécessaire pour envoyer votre candidature.";
@@ -65,6 +67,7 @@ export function buildCareerFormData(data) {
   const body = new FormData();
   for (const field of Object.keys(PERSONAL)) body.append(field, text(data[field]));
   for (const key of Object.keys(LANGUAGES)) body.append(key, data[key] || "");
+  body.append("skills", text(data.skills));
   body.append("website", data.website || "");
   body.append("consent", data.consent ? "1" : "0");
   if (data.cv) body.append("cv", data.cv, data.cv.name);
@@ -93,7 +96,7 @@ export function mapCareerServerErrors(serverErrors, rows) {
       const row = rows[group]?.[Number(index)];
       if (row) errors[`${group}.${row.id}${field ? `.${field}` : ""}`] = message;
       else errors._form = message;
-    } else if (key in PERSONAL || key in LANGUAGES || ["cv", "consent", "educations", "experiences", "cf-turnstile-response"].includes(key)) {
+    } else if (key in PERSONAL || key in LANGUAGES || ["skills", "cv", "consent", "educations", "experiences", "cf-turnstile-response"].includes(key)) {
       errors[key] = message;
     } else {
       errors._form = message;
@@ -104,7 +107,7 @@ export function mapCareerServerErrors(serverErrors, rows) {
 
 export function careerStepForField(key) {
   if (key.startsWith("educations") || key.startsWith("experiences")) return 1;
-  if (key.startsWith("lang_")) return 2;
+  if (key.startsWith("lang_") || key === "skills") return 2;
   if (["cv", "consent", "cf-turnstile-response", "_form"].includes(key)) return 3;
   return 0;
 }
