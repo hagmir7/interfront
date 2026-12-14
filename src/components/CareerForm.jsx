@@ -18,6 +18,7 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const INITIAL_FIELDS = { first_name: "", last_name: "", email: "", phone: "", city: "", lang_arabic: "", lang_french: "", lang_english: "", lang_spanish: "", skills: "", website: "", consent: false };
 const initialEducation = () => [{ id: "initial", level: "", speciality: "", year: "" }];
+const initialLanguages = () => [{ id: "initial-language", language: "" }];
 const controlClass = "h-9 w-full rounded-lg border border-gray-300 bg-white px-2.5 text-base md:text-sm text-gray-900 shadow-none outline-none focus-visible:border-[#e4373a] focus-visible:ring-2 focus-visible:ring-[#e4373a]/25 aria-invalid:border-red-600 disabled:opacity-60";
 const primaryClass = "h-10 whitespace-normal bg-[#e4373a] px-4 text-white hover:bg-[#c82e31] focus-visible:ring-[#e4373a]/40";
 const secondaryClass = "h-9 border-gray-300 text-gray-800 focus-visible:ring-[#e4373a]/40";
@@ -69,6 +70,7 @@ export default function CareerForm() {
   const [fields, setFields] = useState(INITIAL_FIELDS);
   const [educations, setEducations] = useState(initialEducation);
   const [experiences, setExperiences] = useState([]);
+  const [languageRows, setLanguageRows] = useState(initialLanguages);
   const [cv, setCv] = useState(null);
   const [token, setToken] = useState("");
   const [challengeAttempt, setChallengeAttempt] = useState(0);
@@ -127,6 +129,29 @@ export default function CareerForm() {
     const { name, value, checked, type } = event.target;
     setFields((previous) => ({ ...previous, [name]: type === "checkbox" ? checked : value }));
     clearError(name);
+  }
+  function changeLanguage(rowId, language) {
+    const previousLanguage = languageRows.find((row) => row.id === rowId)?.language;
+    setLanguageRows((previous) => previous.map((row) => row.id === rowId ? { ...row, language } : row));
+    setFields((previous) => ({ ...previous, ...(previousLanguage ? { [previousLanguage]: "" } : {}), ...(language ? { [language]: "" } : {}) }));
+    if (previousLanguage) clearError(previousLanguage);
+    if (language) clearError(language);
+  }
+  function addLanguage() {
+    if (languageRows.length >= Object.keys(LANGUAGES).length || languageRows.some((row) => !row.language)) return;
+    const rowId = `language-${++sequence.current}`;
+    setLanguageRows((previous) => [...previous, { id: rowId, language: "" }]);
+    setAnnouncement("Langue ajoutée.");
+    focusField(rowId);
+  }
+  function removeLanguage(rowId) {
+    const language = languageRows.find((row) => row.id === rowId)?.language;
+    setLanguageRows((previous) => previous.length === 1 ? initialLanguages() : previous.filter((row) => row.id !== rowId));
+    if (language) {
+      setFields((previous) => ({ ...previous, [language]: "" }));
+      clearError(language);
+    }
+    setAnnouncement("Langue supprimée.");
   }
   function changeRow(group, rowId, field, value) {
     const update = group === "educations" ? setEducations : setExperiences;
@@ -187,7 +212,7 @@ export default function CareerForm() {
   }
   function nextStep(event) {
     event?.preventDefault();
-    const allErrors = validateCareerApplication({ ...fields, educations, experiences, cv, token }, { turnstileRequired: Boolean(SITE_KEY) });
+    const allErrors = validateCareerApplication({ ...fields, educations, experiences, selectedLanguages: languageRows.map((row) => row.language).filter(Boolean), cv, token }, { turnstileRequired: Boolean(SITE_KEY) });
     const currentErrors = Object.fromEntries(Object.entries(allErrors).filter(([key]) => careerStepForField(key) === step));
     setErrors(currentErrors);
     if (Object.keys(currentErrors).length) {
@@ -202,7 +227,7 @@ export default function CareerForm() {
     event.preventDefault();
     if (submitting.current) return;
     if (step < STEPS.length - 1) { nextStep(); return; }
-    const data = { ...fields, educations, experiences, cv, token };
+    const data = { ...fields, educations, experiences, selectedLanguages: languageRows.map((row) => row.language).filter(Boolean), cv, token };
     const nextErrors = validateCareerApplication(data, { turnstileRequired: Boolean(SITE_KEY) });
     setErrors(nextErrors);
     setMessage("");
@@ -242,7 +267,7 @@ export default function CareerForm() {
   }
 
   function reset() {
-    setFields(INITIAL_FIELDS); setEducations(initialEducation()); setExperiences([]);
+    setFields(INITIAL_FIELDS); setEducations(initialEducation()); setExperiences([]); setLanguageRows(initialLanguages());
     setCv(null); setToken(""); setErrors({}); setMessage(""); setAnnouncement("");
     setStep(0);
     setSuccess(false);
@@ -257,7 +282,7 @@ export default function CareerForm() {
     return { id: id(key), "data-error-key": key, tabIndex: -1, "aria-describedby": errors[key] ? `${id(key)}-error` : undefined, className: "min-w-0 border-b border-gray-200 pb-4 focus-visible:outline-2 focus-visible:outline-[#e4373a]" };
   }
 
-  return <section aria-labelledby={id("heading")} className="mt-8 max-w-5xl border-t border-gray-200 pt-5">
+  return <section aria-labelledby={id("heading")} className="mt-8 w-full min-w-0 border-t border-gray-200 pt-5">
     <div className="mb-4">
       <div className="mb-2 h-1 w-12 rounded-full bg-[#e4373a]" />
       <h2 ref={sectionHeading} tabIndex={-1} id={id("heading")} className="scroll-mt-0 outline-none text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">Postuler en ligne</h2>
@@ -323,7 +348,7 @@ export default function CareerForm() {
                   <Button type="button" variant="ghost" size="sm" className="text-gray-600 focus-visible:ring-[#e4373a]/40" disabled={educations.length === 1} onClick={() => removeRow("educations", row.id)} aria-label={`Supprimer la formation ${index + 1}`}><Trash2 aria-hidden="true" /> Supprimer</Button>
                 </div>
                 <ErrorText id={`${id(key)}-error`}>{errors[key]}</ErrorText>
-                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_4.5rem] gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_6rem] md:gap-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_6rem]">
                   <Field id={id(`${key}.level`)} label="Niveau" required>
                     <select {...inputProps(`${key}.level`)} required value={row.level} onChange={(event) => changeRow("educations", row.id, "level", event.target.value)}><option value="">Choisir un niveau</option>{EDUCATION_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}</select>
                   </Field>
@@ -331,7 +356,7 @@ export default function CareerForm() {
                     <Input {...inputProps(`${key}.speciality`)} required maxLength={150} value={row.speciality} placeholder="Big Data, Maintenance, Logistique…" onChange={(event) => changeRow("educations", row.id, "speciality", event.target.value)} />
                   </Field>
                   <Field id={id(`${key}.year`)} label="Année">
-                    <Input {...inputProps(`${key}.year`)} className={`${controlClass} px-1.5 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`} type="number" inputMode="numeric" min={1960} max={new Date().getFullYear() + 5} step={1} placeholder="2024" value={row.year} onChange={(event) => changeRow("educations", row.id, "year", event.target.value)} />
+                    <Input {...inputProps(`${key}.year`)} className={`${controlClass} md:px-1.5 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`} type="number" inputMode="numeric" min={1960} max={new Date().getFullYear() + 5} step={1} placeholder="2024" value={row.year} onChange={(event) => changeRow("educations", row.id, "year", event.target.value)} />
                   </Field>
                   {["level", "speciality", "year"].some((field) => errors[`${key}.${field}`]) && <div className="col-span-full space-y-1 rounded-lg border border-red-100 bg-red-50 px-3 py-2">
                     {[["level", "Niveau"], ["speciality", "Spécialité"], ["year", "Année"]].map(([field, label]) => errors[`${key}.${field}`] && <p key={field} id={`${id(`${key}.${field}`)}-error`} className="flex items-start gap-2 text-xs leading-5 text-red-800">
@@ -382,11 +407,24 @@ export default function CareerForm() {
         <fieldset {...groupProps("languages")} hidden={step !== 2}>
           <legend className={legendClass}>Langues <span className="text-sm font-normal text-gray-500">(facultatif)</span></legend>
           <p id={id("language-hint")} className="mb-3 text-xs leading-relaxed text-gray-600">Niveaux CECRL : A1 débutant, A2 élémentaire, B1 intermédiaire, B2 intermédiaire avancé, C1 autonome, C2 maîtrise.</p>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {Object.entries(LANGUAGES).map(([key, label]) => <Field key={key} id={id(key)} label={label} error={errors[key]}>
-              <select {...inputProps(key)} aria-describedby={`${id("language-hint")}${errors[key] ? ` ${id(key)}-error` : ""}`} value={fields[key]} onChange={changeField}><option value="">Non renseigné</option>{LANGUAGE_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}</select>
-            </Field>)}
+          <div className="space-y-3">
+            {languageRows.map((row) => <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 sm:gap-3">
+              <Field id={id(row.id)} label="Langue">
+                <select id={id(row.id)} data-error-key={row.id} className={controlClass} value={row.language} onChange={(event) => changeLanguage(row.id, event.target.value)}>
+                  <option value="">Choisir une langue</option>
+                  {Object.entries(LANGUAGES).map(([key, label]) => <option key={key} value={key} disabled={languageRows.some((other) => other.id !== row.id && other.language === key)}>{label}</option>)}
+                </select>
+              </Field>
+              <Field id={id(row.language || `level-${row.id}`)} label="Niveau" error={row.language ? errors[row.language] : undefined}>
+                <select {...(row.language ? inputProps(row.language) : { id: id(`level-${row.id}`), className: controlClass })} aria-describedby={row.language ? `${id("language-hint")}${errors[row.language] ? ` ${id(row.language)}-error` : ""}` : undefined} value={row.language ? fields[row.language] : ""} onChange={changeField} disabled={!row.language}>
+                  <option value="">Choisir un niveau</option>
+                  {LANGUAGE_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}
+                </select>
+              </Field>
+              <Button type="button" variant="ghost" size="sm" aria-label={`Supprimer ${LANGUAGES[row.language] || "la langue"}`} onClick={() => removeLanguage(row.id)} className="h-9 px-2 text-gray-600 hover:text-red-700"><Trash2 aria-hidden="true" /></Button>
+            </div>)}
           </div>
+          <Button type="button" variant="outline" className={`${secondaryClass} mt-3`} disabled={languageRows.length >= Object.keys(LANGUAGES).length || languageRows.some((row) => !row.language)} onClick={addLanguage}><Plus aria-hidden="true" />Ajouter une langue</Button>
           <div className="mt-4">
             <Field id={id("skills")} label="Compétences" error={errors.skills}>
               <textarea {...inputProps("skills")} rows={4} maxLength={2000} value={fields.skills} onChange={changeField} placeholder="Ex. : gestion de projet, Excel, service client" className={`${controlClass} h-auto min-h-24 py-2`} />
@@ -402,7 +440,7 @@ export default function CareerForm() {
             <Field id={id("cv")} label="Joindre votre CV (facultatif)" error={errors.cv}>
               <Input {...inputProps("cv")} ref={fileInput} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby={`${id("cv-hint")}${errors.cv ? ` ${id("cv")}-error` : ""}`} className={`${controlClass} h-auto min-h-9 py-1 file:mr-3 file:rounded file:bg-gray-100 file:px-2 file:text-gray-800`} onChange={chooseFile} />
             </Field>
-            <p id={id("cv-hint")} className="mt-3 text-xs text-gray-500">PDF, DOC ou DOCX · 5 Mo maximum · Nom du fichier sans double extension. Le CV est transmis à VirusTotal pour analyse de sécurité et peut être partagé avec sa communauté. Vous pouvez envoyer votre candidature sans CV.</p>
+            <p id={id("cv-hint")} className="mt-3 text-xs text-gray-500">PDF, DOC ou DOCX · 5 Mo maximum · Nom du fichier sans double extension.</p>
             {cv && <div className="mt-3 flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1 break-all text-sm text-gray-700">{cv.name} <span className="text-gray-500">({cv.size < 1024 ? `${cv.size} octets` : cv.size < 1024 * 1024 ? `${(cv.size / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Ko` : `${(cv.size / 1024 / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} Mo`})</span></p>
               <Button type="button" variant="ghost" size="sm" aria-label="Supprimer le CV sélectionné" onClick={() => { setCv(null); if (fileInput.current) fileInput.current.value = ""; clearError("cv"); setAnnouncement("CV supprimé."); focusField("cv"); }}><Trash2 aria-hidden="true" />Supprimer</Button>
@@ -417,7 +455,7 @@ export default function CareerForm() {
         <div hidden={step !== 3}>
           <div className="flex items-start gap-3">
             <input {...inputProps("consent")} type="checkbox" required checked={fields.consent} onChange={changeField} className="mt-1 size-5 shrink-0 accent-[#e4373a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4373a]" />
-            <label htmlFor={id("consent")} className="text-sm leading-relaxed text-gray-700">J’accepte que mes données personnelles et, le cas échéant, mon CV soient traités par Intercocina dans le cadre de ma candidature, et que mon CV soit transmis à VirusTotal pour analyse de sécurité, conformément à la <a href="/policies/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-[#c82e31] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#e4373a]">politique de confidentialité<span className="sr-only"> (nouvel onglet)</span></a>. <span aria-hidden="true" className="text-[#e4373a]">*</span></label>
+            <label htmlFor={id("consent")} className="text-sm leading-relaxed text-gray-700">J’accepte que mes données personnelles et, le cas échéant, mon CV soient traités par Intercocina dans le cadre de ma candidature, conformément à la <a href="/policies/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-[#c82e31] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#e4373a]">politique de confidentialité<span className="sr-only"> (nouvel onglet)</span></a>. <span aria-hidden="true" className="text-[#e4373a]">*</span></label>
           </div>
           <ErrorText id={`${id("consent")}-error`}>{errors.consent}</ErrorText>
         </div>

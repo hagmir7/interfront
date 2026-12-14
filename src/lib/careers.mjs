@@ -1,4 +1,21 @@
-export const EDUCATION_LEVELS = ["Bac", "Technicien", "Technicien spécialisé", "Bac+2", "Licence professionnelle", "Licence fondamentale", "Master", "Doctorat"];
+export const EDUCATION_LEVELS = [
+  "Baccalauréat",
+  "Spécialisation professionnelle",
+  "Qualification professionnelle",
+  "Technicien",
+  "Technicien spécialisé",
+  "DEUG",
+  "DEUP",
+  "DUT",
+  "BTS",
+  "Licence fondamentale",
+  "Licence professionnelle",
+  "Bachelor",
+  "Diplôme d'ingénieur",
+  "Master",
+  "Master spécialisé",
+  "Doctorat",
+];
 export const LANGUAGE_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export const LANGUAGES = { lang_arabic: "Arabe", lang_french: "Français", lang_english: "Anglais", lang_spanish: "Espagnol" };
 export const MAX_ROWS = 10;
@@ -54,6 +71,7 @@ export function validateCareerApplication(data, { currentYear = new Date().getFu
   }
   for (const key of Object.keys(LANGUAGES)) {
     if (data[key] && !LANGUAGE_LEVELS.includes(data[key])) errors[key] = "Choisissez un niveau de A1 à C2.";
+    else if (data.selectedLanguages?.includes(key) && !data[key]) errors[key] = "Choisissez un niveau pour cette langue.";
   }
   if (text(data.skills).length > MAX_SKILLS_LENGTH) errors.skills = `Les compétences ne doivent pas dépasser ${MAX_SKILLS_LENGTH} caractères.`;
   const fileError = validateCareerFile(data.cv);
