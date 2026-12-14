@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { CheckCircle2, LoaderCircle, ShoppingCart, Star, TriangleAlert } from "lucide-react"
 import DimentionLoading from "./ui/dimention-loading"
@@ -138,12 +137,15 @@ const Product = ({ product, onColorChange, initialCode }) => {
   const [quantity, setQuantity] = useState(1)
 
   // UI
-  const [spinner, setSpinner] = useState(false)
-  const [cartConfirmation, setCartConfirmation] = useState(null)
+  const [cartButtonState, setCartButtonState] = useState("idle")
+  const cartActionInProgress = useRef(false)
+  const successTimeout = useRef(null)
   const [colorError, setColorError] = useState(null)
   const [dimensionError, setDimensionError] = useState(null)
 
   const colorImageCache = useRef(new Map())
+
+  useEffect(() => () => clearTimeout(successTimeout.current), [])
 
   /* ----------------------------- load data ----------------------------- */
 
@@ -332,11 +334,12 @@ const Product = ({ product, onColorChange, initialCode }) => {
   }
 
   async function handleAddToCart() {
-    if (spinner) return
-    setCartConfirmation(null)
+    if (cartActionInProgress.current) return
     if (!validate()) return
 
-    setSpinner(true)
+    cartActionInProgress.current = true
+    setCartButtonState("loading")
+    const startedAt = Date.now()
 
     try {
       const colorImage = color != null ? await fetchColorImage(color) : null
@@ -370,9 +373,17 @@ const Product = ({ product, onColorChange, initialCode }) => {
           special,
         },
       })
-      setCartConfirmation({ quantity })
-    } finally {
-      setSpinner(false)
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, 1000 - (Date.now() - startedAt))))
+      setCartButtonState("added")
+      successTimeout.current = setTimeout(() => {
+        setCartButtonState("idle")
+        cartActionInProgress.current = false
+      }, 2000)
+    } catch (error) {
+      console.error("Unable to add product to cart", error)
+      setDimensionError("Impossible d’ajouter ce produit au panier. Veuillez réessayer.")
+      setCartButtonState("idle")
+      cartActionInProgress.current = false
     }
   }
 
@@ -553,27 +564,21 @@ const Product = ({ product, onColorChange, initialCode }) => {
         <button
           type="button"
           onClick={handleAddToCart}
-          disabled={!hasPrice || spinner}
-          className="cursor-pointer group border-2 border-red-400 py-2 md:py-3 px-5 rounded-full bg-red-50 text-red-600 font-semibold text-lg w-full flex items-center justify-center gap-2 shadow-sm shadow-transparent transition-all duration-500 hover:shadow-red-300 hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+          disabled={!hasPrice || cartButtonState !== "idle"}
+          aria-busy={cartButtonState === "loading"}
+          className={`cursor-pointer group border-2 py-2 md:py-3 px-5 rounded-full font-semibold text-lg w-full flex items-center justify-center gap-2 shadow-sm shadow-transparent transition-all duration-500 disabled:cursor-not-allowed disabled:pointer-events-none ${cartButtonState === "added" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-red-400 bg-red-50 text-red-600 hover:shadow-red-300 hover:bg-red-100 disabled:opacity-50"}`}
         >
-          {spinner ? (
+          {cartButtonState === "loading" ? (
             <LoaderCircle className="inline w-6 h-6 animate-spin stroke-red-600" />
+          ) : cartButtonState === "added" ? (
+            <CheckCircle2 className="size-6 stroke-emerald-700" />
           ) : (
             <ShoppingCart className="stroke-red-600" />
           )}
-          Ajouter au panier
+          {cartButtonState === "loading" ? "Ajout en cours…" : cartButtonState === "added" ? "Ajouté au panier" : "Ajouter au panier"}
         </button>
       </div>
-
-      <div role="status" aria-live="polite" aria-atomic="true">
-        {cartConfirmation && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            <CheckCircle2 className="size-5 shrink-0 text-emerald-600" aria-hidden="true" />
-            <span className="flex-1 font-medium">{cartConfirmation.quantity > 1 ? `${cartConfirmation.quantity} articles ajoutés au panier.` : "Produit ajouté au panier."}</span>
-            <Link href="/cart" className="font-semibold underline underline-offset-2 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Voir le panier</Link>
-          </div>
-        )}
-      </div>
+      <span role="status" aria-live="polite" className="sr-only">{cartButtonState === "added" ? "Produit ajouté au panier." : ""}</span>
 
       <ColorDisclaimer />
     </div>
